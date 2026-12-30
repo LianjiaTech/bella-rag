@@ -4,6 +4,7 @@ from init.settings import OPENAPI, VECTOR_DB_COMMON, RETRIEVAL
 from bella_rag.llm.api_call_mode import BILLING_TRANSFER_MODE, DIRECT_CALL_MODE
 from bella_rag.llm.openapi import OpenAPIEmbedding
 
+ak = OPENAPI["AK"]
 EXTRA_DOC_TYPE_KEY = 'doc_type'
 
 chunk_vector_index_structure = ChunkVectorIndex()
