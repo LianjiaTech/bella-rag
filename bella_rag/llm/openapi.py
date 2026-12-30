@@ -27,7 +27,7 @@ from pydantic import Field
 from requests import RequestException
 from requests_toolbelt import MultipartEncoder
 
-from app.common.contexts import query_embedding_context, TraceContext, UserContext
+from app.common.contexts import query_embedding_context, TraceContext, UserContext, OpenapiContext
 from app.utils.metric_util import increment_counter_with_tag
 from bella_rag.llm.types import RerankResponse, dict_to_sensitive, ChatMessage, ChatResponse, Sensitive
 from bella_rag.utils.file_util import create_standard_dom_tree_from_json
@@ -37,10 +37,7 @@ from bella_rag.utils.trace_log_util import trace
 from bella_rag.utils.user_util import get_user_info
 from common.helper.exception import FileNotFoundException
 from init.settings import user_logger, OPENAPI
-from bella_rag.llm.api_call_mode import (
-    DIRECT_CALL_MODE,
-    build_api_call_headers,
-)
+from bella_rag.llm.api_call_mode import DIRECT_CALL_MODE, build_api_call_headers
 
 ChatResponseGen = Generator[ChatResponse, None, None]
 TokenGen = Generator[Union[str, APIError, List[Sensitive]], None, None]
@@ -289,18 +286,23 @@ class OpenAPIEmbedding(BaseEmbedding):
             call_mode=call_mode,
             **kwargs,
         )
-        self._client = None
-        self._aclient = None
+    def _get_api_key(self) -> str:
+        if self.call_mode == DIRECT_CALL_MODE:
+            return strip_bearer_token(OpenapiContext.ak)
+        return self.api_key
 
     def _get_query_embedding(self, query: str) -> Embedding:
         if TraceContext.is_mock_request:
             time.sleep(random.uniform(0.1, 0.3))
             logger.info(f'mock request _get_query_embedding, query: {query}')
             return [random.uniform(0, 1) for _ in range(self.model_dimension)]
-        client = self._get_client(self.api_key)
-        embedding = get_embedding(
-            client, [query], self.model_name, self.call_mode, self.service_client
-        )[0]
+        client = self._get_client(self._get_api_key())
+        try:
+            embedding = get_embedding(
+                client, [query], self.model_name, self.call_mode, self.service_client
+            )[0]
+        finally:
+            client.close()
         query_embedding_context.set(embedding)
         return embedding
 
@@ -309,10 +311,13 @@ class OpenAPIEmbedding(BaseEmbedding):
             time.sleep(random.uniform(0.1, 0.3))
             logger.info(f'mock request _aget_query_embedding, query: {query}')
             return [random.uniform(0, 1) for _ in range(self.model_dimension)]
-        aclient = self._get_aclient(self.api_key)
-        embeddings = await aget_embedding(
-            aclient, [query], self.model_name, self.call_mode, self.service_client
-        )
+        aclient = self._get_aclient(self._get_api_key())
+        try:
+            embeddings = await aget_embedding(
+                aclient, [query], self.model_name, self.call_mode, self.service_client
+            )
+        finally:
+            await aclient.close()
         return embeddings[0]
 
     def _get_text_embedding(self, text: str) -> Embedding:
@@ -320,18 +325,22 @@ class OpenAPIEmbedding(BaseEmbedding):
             time.sleep(random.uniform(0.1, 0.3))
             logger.info(f'mock request _get_text_embedding, query: {text}')
             return [random.uniform(0, 1) for _ in range(self.model_dimension)]
-        client = self._get_client(self.api_key)
-        return get_embedding(
-            client, [text], self.model_name, self.call_mode, self.service_client
-        )[0]
+        client = self._get_client(self._get_api_key())
+        try:
+            return get_embedding(
+                client, [text], self.model_name, self.call_mode, self.service_client
+            )[0]
+        finally:
+            client.close()
 
     def _get_client(self, api_key: str) -> OpenAI:
-        if self._client is None:
-            client_kwargs = {"api_key": api_key, "base_url": OPENAPI["URL"]}
-            if self.timeout is not None:
-                client_kwargs["timeout"] = self.timeout
-            self._client = OpenAI(**client_kwargs)
-        return self._client
+        return OpenAI(**self._client_kwargs(api_key))
+
+    def _client_kwargs(self, api_key: str) -> dict:
+        client_kwargs = {"api_key": api_key, "base_url": OPENAPI["URL"]}
+        if self.timeout is not None:
+            client_kwargs["timeout"] = self.timeout
+        return client_kwargs
 
     @trace(step="generate_embeddings", log_enabled=False)
     def _get_text_embeddings(self, texts: List[str]) -> List[List[float]]:
@@ -345,18 +354,16 @@ class OpenAPIEmbedding(BaseEmbedding):
             time.sleep(random.uniform(0.2, 1))
             logger.info(f'mock request _get_text_embeddings, query size: {len(texts)}')
             [[random.uniform(0, 1) for _ in range(self.model_dimension)] for _ in range(len(texts))]
-        client = self._get_client(self.api_key)
-        return get_embeddings(
-            client, texts, self.model_name, self.call_mode, self.service_client
-        )
+        client = self._get_client(self._get_api_key())
+        try:
+            return get_embeddings(
+                client, texts, self.model_name, self.call_mode, self.service_client
+            )
+        finally:
+            client.close()
 
     def _get_aclient(self, api_key: str) -> AsyncOpenAI:
-        if self._aclient is None:
-            client_kwargs = {"api_key": api_key, "base_url": OPENAPI["URL"]}
-            if self.timeout is not None:
-                client_kwargs["timeout"] = self.timeout
-            self._aclient = AsyncOpenAI(**client_kwargs)
-        return self._aclient
+        return AsyncOpenAI(**self._client_kwargs(api_key))
 
 class OpenAPI(Llama_OpenAI):
     _call_mode: str = PrivateAttr(default=DIRECT_CALL_MODE)

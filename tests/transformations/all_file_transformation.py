@@ -1,10 +1,10 @@
 from llama_index.core.vector_stores import VectorStoreQuery, MetadataFilter, FilterOperator
 
 from app.schema.index import ChunkVectorIndex
-from app.services import ak, file_service
+from app.services import file_service
 from app.services.index_extend.db_transformation import ChunkContentAttachedIndexExtend
 from common.tool.vector_db_tool import vector_store
-from init.settings import VECTOR_DB_COMMON
+from init.settings import OPENAPI, VECTOR_DB_COMMON
 from bella_rag.llm.openapi import OpenAPIEmbedding
 from bella_rag.utils.user_util import get_user_info
 from bella_rag.vector_stores.types import MetadataFilters
@@ -21,7 +21,7 @@ def test_csv(test_file_id):
 def test_query(test_file_id):
     embed_model = OpenAPIEmbedding(model=VECTOR_DB_COMMON["EMBEDDING_MODEL"],
                                    embedding_batch_size=VECTOR_DB_COMMON["EMBEDDING_BATCH_SIZE"],
-                                   api_key=ak, model_dimension=VECTOR_DB_COMMON["DIMENSION"])
+                                   api_key=OPENAPI["AK"], model_dimension=VECTOR_DB_COMMON["DIMENSION"])
     file_id = test_file_id('csv')
     file_service.file_indexing(file_id=file_id,
                                file_name=f'测试.csv',

@@ -3,13 +3,12 @@ from typing import List
 import numpy as np
 from numpy.linalg import norm
 
-from app.services import ak
 from init.settings import VECTOR_DB_COMMON
 from bella_rag.llm.openapi import OpenAPIEmbedding
 
 embed_model = OpenAPIEmbedding(model=VECTOR_DB_COMMON["EMBEDDING_MODEL"],
                                embedding_batch_size=VECTOR_DB_COMMON["EMBEDDING_BATCH_SIZE"],
-                               api_key=ak, model_dimension=int(VECTOR_DB_COMMON["DIMENSION"]))
+                               api_key="", model_dimension=int(VECTOR_DB_COMMON["DIMENSION"]))
 
 
 def compute_texts_similarity(query: str, texts: List[str]) -> List[float]:
