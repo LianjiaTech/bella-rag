@@ -17,7 +17,6 @@ sys.setrecursionlimit(10000)
 os.environ["OPENAI_API_KEY"] = OPENAPI["AK"]
 os.environ["OPENAI_BASE_URL"] = OPENAPI["URL"]
 from app.common.contexts import TraceContext
-from app.services import ak
 from app.services.rag_service import rag
 from bella_rag.transformations.extractor.extract_context import context_summary
 from bella_rag.utils.file_api_tool import file_api_client
@@ -50,7 +49,7 @@ plugins = build_plugins_from_user_mode(user_mode)
 
 # 5. 调用rag方法
 print(rag(query='应收账款的账龄分析',
-          top_k=3, file_ids=[file_id], api_key=ak,
+          top_k=3, file_ids=[file_id], api_key=OPENAPI["AK"],
           model="gpt-5.4",
           retrieve_mode=retrieve_mode,
           plugins=plugins, event_handler=default_event_handler,

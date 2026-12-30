@@ -10,7 +10,6 @@ from llama_index.core.response_synthesizers import ResponseMode
 from llama_index.core.tools import FunctionTool
 
 from app.common.contexts import UserContext
-from app.services import ak
 from app.services.knowledge_file_meta_service import KnowledgeMetaService
 from app.utils.llm_response_util import get_response_json_str
 from init.settings import OPENAPI, VECTOR_DB_COMMON
@@ -64,7 +63,7 @@ FILE_ID_LIST = [
 
 embed_model = OpenAPIEmbedding(model=VECTOR_DB_COMMON["EMBEDDING_MODEL"],
                                embedding_batch_size=VECTOR_DB_COMMON["EMBEDDING_BATCH_SIZE"],
-                               api_key=ak, model_dimension=int(VECTOR_DB_COMMON["DIMENSION"]))
+                               api_key=OPENAPI["AK"], model_dimension=int(VECTOR_DB_COMMON["DIMENSION"]))
 
 llm = OpenAPI(model="gpt-5.4", temperature=0.01, api_base=OPENAPI["URL"], api_key=OPENAPI["AK"], timeout=300)
 

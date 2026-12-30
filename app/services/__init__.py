@@ -4,7 +4,6 @@ from init.settings import OPENAPI, VECTOR_DB_COMMON, RETRIEVAL
 from bella_rag.llm.api_call_mode import BILLING_TRANSFER_MODE, DIRECT_CALL_MODE
 from bella_rag.llm.openapi import OpenAPIEmbedding
 
-ak = OPENAPI["AK"]
 EXTRA_DOC_TYPE_KEY = 'doc_type'
 
 chunk_vector_index_structure = ChunkVectorIndex()
@@ -24,7 +23,7 @@ file_index_embed_model = OpenAPIEmbedding(
 direct_embed_model = OpenAPIEmbedding(
     model=VECTOR_DB_COMMON.get("EMBEDDING_MODEL"),
     embedding_batch_size=VECTOR_DB_COMMON["EMBEDDING_BATCH_SIZE"],
-    api_key=ak,
+    api_key="",
     model_dimension=int(VECTOR_DB_COMMON["DIMENSION"]),
     call_mode=DIRECT_CALL_MODE,
 )
@@ -32,7 +31,7 @@ direct_embed_model = OpenAPIEmbedding(
 retrieval_embed_model = OpenAPIEmbedding(
     model=VECTOR_DB_COMMON.get("EMBEDDING_MODEL"),
     embedding_batch_size=VECTOR_DB_COMMON["EMBEDDING_BATCH_SIZE"],
-    api_key=ak,
+    api_key="",
     model_dimension=int(VECTOR_DB_COMMON["DIMENSION"]),
     timeout=RETRIEVAL["EMBEDDING_TIMEOUT"],
     call_mode=DIRECT_CALL_MODE,
